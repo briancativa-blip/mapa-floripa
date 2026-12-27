@@ -1,7 +1,18 @@
 @echo off
+rem Doble clic: actualiza y espera una tecla. La tarea programada lo corre con "auto" (sin pausa, deja registro).
 cd /d "%~dp0"
+if /i "%~1"=="auto" (
+  echo ==== %date% %time% >> registro-agua.txt
+  call :actualizar >> registro-agua.txt 2>&1
+  exit /b
+)
+call :actualizar
+pause
+exit /b
+
+:actualizar
 node actualizar-agua.cjs
-if errorlevel 1 goto fin
+if errorlevel 1 exit /b 1
 git diff --quiet agua.js
 if errorlevel 1 (
   git add agua.js
@@ -11,5 +22,4 @@ if errorlevel 1 (
 ) else (
   echo No hace falta subir nada.
 )
-:fin
-pause
+exit /b 0
