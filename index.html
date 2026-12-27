@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Floripa en el mapa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icono-192.png">
+<meta name="theme-color" content="#0d5c63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi Floripa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f7f7,#0b1a1e);--card:light-dark(#fff,#12262b);--ink:light-dark(#0c2328,#e6f1f2);--mut:light-dark(#5b7378,#8fa8ad);
+--line:light-dark(#dde8e9,#1f3a40);--sea:#0d5c63;--sea2:light-dark(#e3f1f1,#123238);--acc:#ff6b4a;
+--ot:#14955a;--bo:#1a8aa0;--re:#d99a12;--ru:#d1453b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-rows:44vh minmax(0,1fr);height:100%}
+@media(min-width:900px){.app{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 440px}}
+#map{position:relative;background:var(--sea2)}
+.top{position:absolute;z-index:500;left:10px;right:10px;top:10px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.top>*{pointer-events:auto}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 2px 10px #0003}
+.search input{flex:1;border:0;background:none;font-size:16px;padding:8px 0;outline:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:0;border-radius:999px;padding:7px 13px;background:var(--card);box-shadow:0 1px 6px #0002;font-weight:600;font-size:14px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.wind{align-self:flex-start;display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:8px 12px;box-shadow:0 2px 10px #0003;font-size:14px}
+.wind b{display:block}.wind small{color:var(--mut)}
+.arrow{width:30px;height:30px;border-radius:50%;background:var(--sea2);display:grid;place-items:center;color:var(--sea);font-weight:800}
+.sheet{overflow-y:auto;background:var(--bg);border-top:1px solid var(--line);padding:14px 16px 40px}
+@media(min-width:900px){.sheet{border-top:0;border-left:1px solid var(--line)}}
+h1{font-size:15px;margin:0;color:var(--sea);font-weight:700}
+h2{font-size:28px;line-height:1.08;margin:2px 0 6px}
+h3{font-size:18px;margin:22px 0 8px}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--sea2);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 14px;font-weight:600;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0002}
+.tabs{display:flex;gap:6px;margin:4px 0 14px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600;min-height:42px}
+.tabs button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+.list{display:grid;gap:8px;margin-top:10px}
+.it{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;width:100%;min-height:58px}
+.ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none}
+.it .tx{flex:1}.it b{display:block;font-weight:700}.it small{color:var(--mut);font-size:13.5px}
+.sc{min-width:40px;height:30px;border-radius:9px;color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+.big{display:flex;gap:14px;align-items:center;border-radius:16px;padding:14px 16px;color:#fff;margin:10px 0}
+.big .n{font-size:40px;font-weight:800;line-height:1;flex:none}.sc{flex:none}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;font-weight:600;text-decoration:none;color:inherit;min-height:44px}
+.btn.p{background:var(--sea);border-color:var(--sea);color:#fff}
+.btn.w{grid-column:1/-1}
+.back{border:0;background:var(--sea2);border-radius:999px;padding:6px 12px;font-weight:600;min-height:36px}
+.bars{display:grid;gap:5px;margin-top:8px}
+.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13.5px}
+.bar span{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar span i{display:block;height:100%;background:var(--acc)}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
+.day .hd{font-size:13px;color:var(--sea);font-weight:700}
+.day .ttl{font-size:18px;font-weight:800;margin:2px 0 8px}
+.slot{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.slot b{display:block}.slot small{color:var(--mut)}
+.slot .ic{width:32px;height:32px;border-radius:9px}
+form label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+form input,form select,form textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.note{font-size:13px;color:var(--mut);margin-top:16px}
+.banner{position:absolute;z-index:600;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;display:none;box-shadow:0 4px 16px #0004}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0005}
+.pin span{transform:rotate(45deg);color:#fff;font-weight:800;font-size:12.5px}
+.home{width:18px;height:18px;border-radius:50%;background:#2f6fed;border:3px solid #fff;box-shadow:0 0 0 6px #2f6fed33}
+.leaflet-container{font:inherit;background:var(--sea2)}
+.empty{text-align:center;padding:22px 10px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="map">
+    <div class="top">
+      <div class="search"><input id="q" type="search" placeholder="¿Adónde quieres ir?" aria-label="Buscar playa o lugar" autocomplete="off"></div>
+      <div class="chips" id="chips"></div>
+      <div class="wind" id="wind"><div class="arrow">…</div><div><b>Cargando pronóstico…</b><small>Open-Meteo</small></div></div>
+    </div>
+    <div class="banner" id="banner"></div>
+  </div>
+  <div class="sheet" id="sheet">
+    <h1>Mi Floripa en el mapa</h1>
+    <p class="mut sm" id="status">Cargando el pronóstico de viento, olas y lluvia…</p>
+  </div>
+</div>
+
+<script src="agua.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ===== Playas: orientación (hacia dónde mira el mar, en grados) y tipo ===== */
+const PLAYAS=[
+ {id:'daniela',n:'Praia da Daniela',lat:-27.4462,lon:-48.5298,f:315,t:'baia',z:'Norte',ima:['Praia da Daniela']},
+ {id:'forte',n:'Praia do Forte',lat:-27.4343,lon:-48.5197,f:350,t:'baia',z:'Norte',ima:['Praia do Forte']},
+ {id:'jurerei',n:'Jurerê Internacional',lat:-27.4358,lon:-48.5054,f:355,t:'baia',z:'Norte',ima:['Praia de Jurerê Internacional']},
+ {id:'jurere',n:'Praia de Jurerê',lat:-27.4366,lon:-48.4933,f:0,t:'baia',z:'Norte',ima:['Praia de Jurerê']},
+ {id:'canajure',n:'Praia de Canajurê',lat:-27.4317,lon:-48.4789,f:5,t:'baia',z:'Norte',ima:['Praia de Canajurê']},
+ {id:'canas',n:'Canasvieiras',lat:-27.4272,lon:-48.4623,f:10,t:'baia',z:'Norte',ima:['Praia de Canasvieiras']},
+ {id:'bomjesus',n:'Cachoeira do Bom Jesus',lat:-27.4225,lon:-48.4390,f:15,t:'baia',z:'Norte',ima:['Praia da Cachoeira do Bom Jesus','Praia do Cachoeira do Bom Jesus']},
+ {id:'pcanas',n:'Ponta das Canas',lat:-27.4045,lon:-48.4308,f:330,t:'baia',z:'Norte',ima:['Praia de Ponta das Canas']},
+ {id:'lagoinhan',n:'Lagoinha do Norte',lat:-27.3893,lon:-48.4246,f:0,t:'semi',z:'Norte',ima:['Praia da Lagoinha do Norte']},
+ {id:'brava',n:'Praia Brava',lat:-27.4005,lon:-48.4132,f:50,t:'aberta',z:'Norte',ima:['Praia Brava']},
+ {id:'ingleses',n:'Praia dos Ingleses',lat:-27.4325,lon:-48.3925,f:40,t:'semi',z:'Este',ima:['Praia dos Ingleses']},
+ {id:'santinho',n:'Praia do Santinho',lat:-27.4600,lon:-48.3755,f:80,t:'aberta',z:'Este',ima:['Praia do Santinho']},
+ {id:'mocambique',n:'Praia do Moçambique',lat:-27.5230,lon:-48.4170,f:85,t:'aberta',z:'Este',ima:['Praia do Moçambique']},
+ {id:'barra',n:'Barra da Lagoa',lat:-27.5729,lon:-48.4252,f:80,t:'semi',z:'Este',ima:['Praia da Barra da Lagoa']},
+ {id:'galheta',n:'Praia da Galheta',lat:-27.5935,lon:-48.4245,f:95,t:'aberta',z:'Este',ima:[]},
+ {id:'mole',n:'Praia Mole',lat:-27.6021,lon:-48.4328,f:100,t:'aberta',z:'Este',ima:['Praia Mole']},
+ {id:'joaquina',n:'Praia da Joaquina',lat:-27.6300,lon:-48.4500,f:110,t:'aberta',z:'Este',ima:['Praia da Joaquina']},
+ {id:'campeche',n:'Praia do Campeche',lat:-27.6850,lon:-48.4821,f:100,t:'aberta',z:'Sur',ima:['Praia do Campeche']},
+ {id:'morro',n:'Morro das Pedras',lat:-27.7178,lon:-48.5038,f:125,t:'aberta',z:'Sur',ima:['Praia do Morro das Pedras']},
+ {id:'armacao',n:'Praia da Armação',lat:-27.7440,lon:-48.5030,f:85,t:'semi',z:'Sur',ima:['Praia da Armação do Pântano do Sul']},
+ {id:'matadeiro',n:'Praia do Matadeiro',lat:-27.7544,lon:-48.4981,f:100,t:'aberta',z:'Sur',ima:[]},
+ {id:'lagoinhal',n:'Lagoinha do Leste',lat:-27.7739,lon:-48.4855,f:100,t:'aberta',z:'Sur',ima:[]},
+ {id:'pantano',n:'Pântano do Sul',lat:-27.7830,lon:-48.5120,f:180,t:'semi',z:'Sur',ima:['Praia do Pântano do Sul']},
+ {id:'acores',n:'Praia dos Açores',lat:-27.7890,lon:-48.5240,f:180,t:'aberta',z:'Sur',ima:[]},
+ {id:'solidao',n:'Praia da Solidão',lat:-27.7949,lon:-48.5347,f:170,t:'aberta',z:'Sur',ima:['Praia da Solidão']},
+ {id:'naufragados',n:'Naufragados',lat:-27.8340,lon:-48.5634,f:185,t:'aberta',z:'Sur',ima:[]},
+ {id:'caieira',n:'Caieira da Barra do Sul',lat:-27.8170,lon:-48.5639,f:250,t:'baia',z:'Bahía',ima:[]},
+ {id:'ribeirao',n:'Ribeirão da Ilha',lat:-27.7194,lon:-48.5642,f:270,t:'baia',z:'Bahía',ima:['Praia do Ribeirão da Ilha']},
+ {id:'tapera',n:'Praia da Tapera',lat:-27.6886,lon:-48.5683,f:270,t:'baia',z:'Bahía',ima:['Praia da Tapera']},
+ {id:'cacupe',n:'Praia do Cacupé',lat:-27.5377,lon:-48.5247,f:270,t:'baia',z:'Bahía',ima:['Praia do Cacupé']},
+ {id:'santoantonio',n:'Santo Antônio de Lisboa',lat:-27.5064,lon:-48.5213,f:275,t:'baia',z:'Bahía',ima:['Praia de Santo Antônio de Lisboa']},
+ {id:'sambaqui',n:'Praia do Sambaqui',lat:-27.4919,lon:-48.5316,f:285,t:'baia',z:'Bahía',ima:['Praia do Sambaqui']},
+ {id:'lagoa',n:'Lagoa da Conceição',lat:-27.6122,lon:-48.4615,f:0,t:'lagoa',z:'Lagunas',ima:['Lagoa da Conceição']},
+ {id:'peri',n:'Lagoa do Peri',lat:-27.7265,lon:-48.5090,f:0,t:'lagoa',z:'Lagunas',ima:['Lagoa do Peri']}
+];
+const ZONAS={Norte:'#1a8aa0',Este:'#0d5c63',Sur:'#6a5acd',Bahía:'#c7782a',Lagunas:'#2f9e8f'};
+const TIPO={baia:'Playa de bahía, protegida del mar abierto',semi:'Medio protegida del mar abierto',aberta:'Mar abierto',lagoa:'Laguna, sin olas'};
+const LUG_TIPO={comer:['Comer','#e2553b','🍽'],mercado:['Mercado','#d98a12','🛒'],mirador:['Mirador / atardecer','#8a4fd1','☀'],otro:['Otro','#4b6470','★']};
+const BARRIOS=[['Centro',-27.5969,-48.5495],['Trindade',-27.5880,-48.5220],['Lagoa da Conceição',-27.6030,-48.4680],['Rio Tavares',-27.6440,-48.4850],['Campeche',-27.6780,-48.4900],['Armação',-27.7480,-48.5060],['Santo Antônio de Lisboa',-27.5070,-48.5180],['Jurerê',-27.4400,-48.4950],['Canasvieiras',-27.4320,-48.4610],['Ingleses',-27.4370,-48.3990]];
+const MARPTS=[[-27.36,-48.43],[-27.52,-48.36],[-27.70,-48.44],[-27.86,-48.53]]; // puntos de olas mar adentro
+const CENTRO=[-27.5969,-48.5495];
+const SEED=[
+ {id:'s1',n:'Mercado Público',tipo:'mercado',lat:-27.5964,lon:-48.5527,nota:'Centro histórico. Ubicación aproximada: muévela si hace falta.'},
+ {id:'s2',n:'Mirante da Lagoa',tipo:'mirador',lat:-27.5965,lon:-48.4810,nota:'Vista de la Lagoa da Conceição. Ubicación aproximada.'},
+ {id:'s3',n:'Atardecer en Santo Antônio de Lisboa',tipo:'mirador',lat:-27.5070,lon:-48.5225,nota:'El sol se pone sobre la bahía. Ubicación aproximada.'},
+ {id:'s4',n:'Ponta do Sambaqui',tipo:'mirador',lat:-27.4870,lon:-48.5365,nota:'Atardecer sobre la bahía norte. Ubicación aproximada.'}
+];
+
+/* ===== utilidades ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rad=x=>x*Math.PI/180;
+const ad=(a,b)=>{let d=Math.abs(a-b)%360;return d>180?360-d:d};
+const km=(a,b,c,d)=>{const R=6371,x=rad(c-a),y=rad(d-b),h=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const card=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(((d%360)+360)%360/45)%8];
+const lbl=s=>s>=85?['Óptima','var(--ot)']:s>=70?['Buena','var(--bo)']:s>=50?['Regular','var(--re)']:['Mala','var(--ru)'];
+const fdia=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'numeric'})};
+const viaje=(la,lo)=>{const k=km(home.lat,home.lon,la,lo)*1.35;return {k:k.toFixed(1).replace('.',','),m:Math.round(k/30*60+4)}};
+
+/* ===== estado ===== */
+let home=st.get('fm_casa',{n:'Centro',lat:CENTRO[0],lon:CENTRO[1]});
+let lugares=st.get('fm_lugares',null)||SEED.slice();
+let favs=new Set(st.get('fm_favs',[]));
+let S={dia:0,tab:'playas',filtro:'Todo',vista:null,dias:st.get('fm_dias',3),q:'',modo:null,borrador:null};
+let FC=null,MAR=null,SC=[];
+
+/* ===== agua (IMA) ===== */
+const AG=(window.AGUA&&window.AGUA.puntos)||[];
+const agua=p=>{const ps=AG.filter(x=>p.ima.includes(x.b));if(!ps.length)return null;
+ const imp=ps.filter(x=>x.c!=='PRÓPRIO').length;return {ps,imp,mala:imp/ps.length>0.5,fecha:ps.map(x=>x.f).sort().pop()}};
+
+/* ===== pronóstico ===== */
+async function cargar(){
+ const cache=st.get('fm_fc',null);
+ if(cache&&Date.now()-cache.t<60*60*1000){FC=cache.fc;MAR=cache.mar;return 'cache'}
+ const la=[...PLAYAS.map(p=>p.lat),CENTRO[0]].join(','),lo=[...PLAYAS.map(p=>p.lon),CENTRO[1]].join(',');
+ const u1=`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=sunset,temperature_2m_max,precipitation_sum,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=8`;
+ const u2=`https://marine-api.open-meteo.com/v1/marine?latitude=${MARPTS.map(x=>x[0]).join(',')}&longitude=${MARPTS.map(x=>x[1]).join(',')}&hourly=wave_height,wave_direction,wave_period&timezone=America%2FSao_Paulo&forecast_days=8`;
+ try{
+  const [a,b]=await Promise.all([fetch(u1).then(r=>{if(!r.ok)throw new Error('pronóstico '+r.status);return r.json()}),fetch(u2).then(r=>{if(!r.ok)throw new Error('olas '+r.status);return r.json()})]);
+  FC=a;MAR=b;st.set('fm_fc',{t:Date.now(),fc:a,mar:b});return 'nuevo';
+ }catch(e){if(cache){FC=cache.fc;MAR=cache.mar;return 'viejo'}throw e}
+}
+
+/* ===== la nota: viento + olas + lluvia (+ agua del IMA) ===== */
+function nota(i,dia){
+ const p=PLAYAS[i],h=FC[i].hourly,d=FC[i].daily.time[dia];
+ let mi=0,bd=1e9;MARPTS.forEach((m,j)=>{const k=km(p.lat,p.lon,m[0],m[1]);if(k<bd){bd=k;mi=j}});
+ const mh=MAR[mi].hourly;
+ const sw={baia:.45,semi:.7,aberta:1,lagoa:.8}[p.t],wf={baia:.12,semi:.55,aberta:1,lagoa:0}[p.t];
+ let n=0,pen=0,v=0,vx=0,vy=0,g=0,he=0,hs=0,pr=0,on=0;
+ h.time.forEach((t,k)=>{if(!t.startsWith(d))return;const hr=+t.slice(11,13);if(hr<9||hr>17)return;
+  const ws=h.wind_speed_10m[k]||0,wd=h.wind_direction_10m[k]||0,gu=h.wind_gusts_10m[k]||0,pp=h.precipitation_probability[k]||0;
+  const o=p.t==='lagoa'?.5:Math.max(0,Math.cos(rad(ad(wd,p.f))));
+  const H=mh.wave_height[k]??0,D=mh.wave_direction[k]??p.f;
+  const ex=Math.max(0,Math.cos(rad(ad(D,p.f))))**.8,Hf=H*(.2+.8*ex)*wf;
+  const pw=Math.min(35,4*(ws/10)**1.3*(.35+.65*o)*sw)+Math.max(0,gu-45)*.3;
+  const pv=Math.min(45,Math.max(0,Hf-.3)*28),pl=Math.min(25,pp*.25);
+  pen+=pw+pv+pl;n++;v+=ws;vx+=Math.sin(rad(wd));vy+=Math.cos(rad(wd));g=Math.max(g,gu);he+=Hf;hs+=H;pr=Math.max(pr,pp);on+=o;});
+ if(!n)return null;
+ const ag=agua(p);let s=100-pen/n;if(ag&&ag.mala)s-=12;s=Math.max(0,Math.min(100,Math.round(s)));
+ const r={s,v:Math.round(v/n),dir:(Math.atan2(vx,vy)*180/Math.PI+360)%360,g:Math.round(g),he:he/n,hs:hs/n,pr,on:on/n,ag};
+ const w=[];
+ if(p.t==='baia')w.push('protegida de las olas');else if(p.t==='lagoa')w.push('laguna sin olas');
+ else w.push(r.he<.4?'mar tranquilo':`olas de ${r.he.toFixed(1).replace('.',',')} m de frente`);
+ if(p.t!=='lagoa'){if(r.on>.6&&r.v>=15)w.push(`viento del mar de ${r.v} km/h`);else if(r.on<.25&&r.v>=8)w.push('viento de tierra, agua planchada');}
+ else if(r.v>=20)w.push(`viento de ${r.v} km/h`);
+ if(r.pr>=40)w.push(`lluvia ${r.pr}%`);
+ if(ag)w.push(ag.mala?'agua impropia (IMA)':ag.imp?'parte del agua impropia (IMA)':'agua apta (IMA)');
+ r.why=w.join(' · ');return r;
+}
+const calc=dia=>PLAYAS.map((p,i)=>({p,i,r:nota(i,dia)})).filter(x=>x.r).sort((a,b)=>b.r.s-a.r.s);
+
+/* ===== mapa ===== */
+const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([-27.61,-48.48],11);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Mapa © Esri'}).addTo(map);
+map.fitBounds(L.latLngBounds(PLAYAS.map(p=>[p.lat,p.lon])),{paddingTopLeft:[20,140],paddingBottomRight:[20,20]});
+L.control.zoom({position:'bottomright'}).addTo(map);
+const capa=L.layerGroup().addTo(map);let homeMk=null;
+const pin=(col,txt)=>L.divIcon({className:'',html:`<div class="pin" style="background:${col}"><span>${txt}</span></div>`,iconSize:[34,34],iconAnchor:[17,34]});
+function dibujar(){
+ capa.clearLayers();const f=S.filtro,q=S.q.toLowerCase();
+ if(f==='Todo'||f==='Playas'||f==='Favoritas')SC.forEach(x=>{if(f==='Favoritas'&&!favs.has(x.p.id))return;if(q&&!x.p.n.toLowerCase().includes(q))return;
+  L.marker([x.p.lat,x.p.lon],{icon:pin(lbl(x.r.s)[1].replace(/var\((--\w+)\)/,(m,v)=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()),x.r.s),title:x.p.n}).on('click',()=>abrir('p',x.p.id)).addTo(capa)});
+ if(f==='Todo'||f==='Mis lugares')lugares.forEach(l=>{if(q&&!l.n.toLowerCase().includes(q))return;const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro;
+  L.marker([l.lat,l.lon],{icon:pin(t[1],t[2]),title:l.n}).on('click',()=>abrir('l',l.id)).addTo(capa)});
+ if(homeMk)homeMk.remove();homeMk=L.marker([home.lat,home.lon],{icon:L.divIcon({className:'',html:'<div class="home"></div>',iconSize:[18,18],iconAnchor:[9,9]}),title:'Mi casa'}).addTo(map);
+}
+map.on('click',e=>{
+ if(S.modo==='casa'){home={n:'Mi casa',lat:e.latlng.lat,lon:e.latlng.lng};st.set('fm_casa',home);S.modo=null;banner('');render();dibujar();}
+ else if(S.modo==='lugar'){const b=S.borrador;b.lat=e.latlng.lat;b.lon=e.latlng.lng;
+  const k=lugares.findIndex(x=>x.id===b.id);if(k>=0)lugares[k]=b;else lugares.push(b);st.set('fm_lugares',lugares);S.modo=null;S.borrador=null;banner('');S.vista={k:'l',id:b.id};render();dibujar();}
+});
+function banner(t){const b=$('banner');b.textContent=t;b.style.display=t?'block':'none'}
+
+/* ===== chips y búsqueda ===== */
+function chips(){
+ const c=[['Todo',''],['Playas','#1a8aa0'],['Mis lugares','#e2553b'],['Favoritas','#ff6b4a']];
+ $('chips').innerHTML=c.map(([n,col])=>`<button class="chip" data-f="${n}" aria-pressed="${S.filtro===n}">${col?`<i style="background:${col}"></i>`:''}${n}</button>`).join('');
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.filtro=b.dataset.f;chips();dibujar();if(S.filtro==='Mis lugares'){S.tab='lugares';S.vista=null}else if(S.filtro!=='Todo'){S.tab='playas';S.vista=null}render()});
+$('q').addEventListener('input',e=>{S.q=e.target.value;dibujar();S.vista=null;render()});
+
+/* ===== viento arriba del mapa ===== */
+function viento(){
+ const h=FC[PLAYAS.length].hourly,now=new Date(),key=`${FC[PLAYAS.length].daily.time[0]}T${String(now.getHours()).padStart(2,'0')}:00`;
+ let k=h.time.indexOf(key);if(k<0)k=12;
+ const d=h.wind_direction_10m[k],best=calc(0)[0];
+ $('wind').innerHTML=`<div class="arrow" style="transform:rotate(${d+180}deg)">↑</div><div><b>Viento ${card(d)} · ${Math.round(h.wind_speed_10m[k])} km/h</b><small>Playa del día: ${esc(best.p.n)} (${lbl(best.r.s)[0].toLowerCase()})</small></div>`;
+}
+
+/* ===== vistas del panel ===== */
+function abrir(k,id){S.vista={k,id};render();const o=k==='p'?PLAYAS.find(x=>x.id===id):lugares.find(x=>x.id===id);if(o)map.setView([o.lat,o.lon],Math.max(map.getZoom(),13));$('sheet').scrollTop=0}
+function encabezado(){
+ const d=FC[PLAYAS.length].daily;
+ return `<h1>Mi Floripa en el mapa</h1>
+ <div class="tabs" id="tabs">${[['playas','Playa del día'],['ruta','Itinerario'],['lugares','Mis lugares'],['agua','Agua (IMA)'],['casa','Mi casa']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${S.tab===k}">${n}</button>`).join('')}</div>`;
+}
+function vPlayas(){
+ const d=FC[PLAYAS.length],k=S.dia,c=d.hourly;
+ const ds=d.daily.time[k];let ws=0,wx=0,wy=0,g=0,n=0;c.time.forEach((t,i)=>{if(t.startsWith(ds)){const hr=+t.slice(11,13);if(hr>=9&&hr<=17){ws+=c.wind_speed_10m[i];wx+=Math.sin(rad(c.wind_direction_10m[i]));wy+=Math.cos(rad(c.wind_direction_10m[i]));g=Math.max(g,c.wind_gusts_10m[i]);n++}}});
+ const dir=(Math.atan2(wx,wy)*180/Math.PI+360)%360;
+ let L2=SC;const q=S.q.toLowerCase();if(q)L2=L2.filter(x=>x.p.n.toLowerCase().includes(q));if(S.filtro==='Favoritas')L2=L2.filter(x=>favs.has(x.p.id));
+ return `<div class="row" style="justify-content:space-between;margin-top:6px"><div><h2>Todas las playas, ${k?'mañana':'hoy'}</h2></div>
+ <div class="seg"><button data-d="0" aria-pressed="${k===0}">Hoy</button><button data-d="1" aria-pressed="${k===1}">Mañana</button></div></div>
+ <p class="mut">Viento ${card(dir)} de ${Math.round(ws/n)} km/h (ráfagas de ${Math.round(g)}), lluvia ${d.daily.precipitation_probability_max[k]}%, máxima de ${Math.round(d.daily.temperature_2m_max[k])}°C, de 9 a 17 h.</p>
+ <div class="list">${L2.map(x=>{const [t,col]=lbl(x.r.s);return `<button class="it" data-p="${x.p.id}"><span class="ic" style="background:${ZONAS[x.p.z]}">≈</span><span class="tx"><b>${esc(x.p.n)}${favs.has(x.p.id)?' ♥':''}</b><small>${t} · ${x.p.z} · ${esc(x.r.why)}</small></span><span class="sc" style="background:${col}">${x.r.s}</span></button>`}).join('')||'<p class="empty">No hay playas con ese filtro.</p>'}</div>
+ <p class="note">La nota junta viento, olas y lluvia entre las 9 y las 17 h, según hacia dónde mira cada playa y cuánto la protege la costa. Si el IMA marca la mayoría de su agua como impropia, baja 12 puntos. Es una estimación: compárala con lo que ves en la playa y ajusto la fórmula.</p>`;
+}
+function vPlaya(id){
+ const i=PLAYAS.findIndex(x=>x.id===id),p=PLAYAS[i],r=nota(i,S.dia),[t,col]=lbl(r.s),v=viaje(p.lat,p.lon);
+ const dias=FC[i].daily.time.slice(0,7).map((d,k)=>({d,r:nota(i,k)}));
+ const ag=r.ag;
+ return `<div class="row" style="justify-content:space-between;margin-top:4px"><button class="back" data-back>‹ Volver</button>
+ <button class="back" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}">${favs.has(p.id)?'♥ Favorita':'♡ Guardar'}</button></div>
+ <p class="mut sm" style="margin:12px 0 0">Playa · ${p.z}</p><h2>${esc(p.n)}</h2>
+ <div class="big" style="background:${col}"><span class="n">${r.s}</span><span><b>${t} ${S.dia?'mañana':'hoy'}</b><br>${TIPO[p.t]}. ${esc(r.why.charAt(0).toUpperCase()+r.why.slice(1))}.</span></div>
+ <div class="box sm">Viento ${card(r.dir)} de ${r.v} km/h, ráfagas de ${r.g}. ${p.t==='aberta'||p.t==='semi'?`Olas mar adentro de ${r.hs.toFixed(1).replace('.',',')} m; acá llegan unos ${r.he.toFixed(1).replace('.',',')} m.`:''} Lluvia hasta ${r.pr}%.</div>
+ ${ag?`<div class="box"><b><span class="dot" style="background:${ag.mala?'var(--ru)':ag.imp?'var(--re)':'var(--ot)'}"></span>${ag.mala?'Agua impropia':ag.imp?'Parte del agua impropia':'Agua apta para bañarse'}</b> <span class="mut sm">· IMA ${ag.fecha.split('-').reverse().slice(0,2).join('/')}</span>
+ ${ag.ps.map(x=>`<div class="sm" style="margin-top:6px"><span class="dot" style="background:${x.c==='PRÓPRIO'?'var(--ot)':'var(--ru)'}"></span>${esc(x.l)}: <b>${x.c==='PRÓPRIO'?'apta':x.c==='SUSPENSO'?'sin dato (suspendido)':'impropia'}</b></div>`).join('')}
+ <p class="note" style="margin-top:8px">Informe semanal del Instituto do Meio Ambiente de SC. Después de lluvia fuerte, evita bañarte cerca de ríos y desagües por 24 a 48 horas.</p></div>`:`<div class="box sm mut">El IMA no mide el agua en esta playa.</div>`}
+ <div class="box"><b style="font-size:22px;color:var(--sea)">≈ ${v.m} min</b> en auto · ${v.k} km<br><span class="mut sm">Desde ${esc(home.n)}. Estimado en línea recta; en verano suma tránsito.</span></div>
+ <div class="btns"><a class="btn p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${home.lat},${home.lon}&destination=${p.lat},${p.lon}">Ir con Google Maps</a>
+ <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes">Ir con Waze</a></div>
+ <h3>Los próximos días</h3><div class="bars">${dias.map(x=>x.r?`<div class="bar"><b>${fdia(x.d).split(',')[0]}</b><span><i style="width:${x.r.s}%;background:${lbl(x.r.s)[1]}"></i></span><b>${x.r.s}</b></div>`:'').join('')}</div>`;
+}
+function vLugares(){
+ const q=S.q.toLowerCase(),ls=lugares.filter(l=>!q||l.n.toLowerCase().includes(q));
+ return `<h2 style="margin-top:6px">Mis lugares</h2><p class="mut sm">Tus restaurantes, mercados y miradores. Se guardan en este navegador.</p>
+ <button class="btn p w" data-new style="width:100%;margin:8px 0">+ Agregar lugar</button>
+ <div class="list">${ls.map(l=>{const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro,v=viaje(l.lat,l.lon);return `<button class="it" data-l="${l.id}"><span class="ic" style="background:${t[1]}">${t[2]}</span><span class="tx"><b>${esc(l.n)}</b><small>${t[0]} · ≈ ${v.m} min</small></span></button>`}).join('')||'<p class="empty">Todavía no hay lugares. Agrega el primero.</p>'}</div>`;
+}
+function vLugar(id){
+ const l=lugares.find(x=>x.id===id);if(!l)return vLugares();const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro,v=viaje(l.lat,l.lon);
+ return `<button class="back" data-back style="margin-top:4px">‹ Volver</button>
+ <p class="mut sm" style="margin:12px 0 0">${t[0]}</p><h2>${esc(l.n)}</h2>
+ <div class="box"><b style="font-size:22px;color:var(--sea)">≈ ${v.m} min</b> en auto · ${v.k} km<br><span class="mut sm">Desde ${esc(home.n)}. Estimado en línea recta; en verano suma tránsito.</span></div>
+ <div class="btns"><a class="btn p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${home.lat},${home.lon}&destination=${l.lat},${l.lon}">Ir con Google Maps</a>
+ <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${l.lat},${l.lon}&navigate=yes">Ir con Waze</a>
+ <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.n+' Florianópolis')}">Reseñas en Google</a>
+ ${l.ig?`<a class="btn" target="_blank" rel="noopener" href="${esc(/^https?:/.test(l.ig)?l.ig:'https://instagram.com/'+l.ig.replace(/^@/,''))}">Instagram</a>`:'<span></span>'}</div>
+ ${l.nota?`<div class="box">${esc(l.nota)}</div>`:''}
+ <div class="btns"><button class="btn" data-edit="${l.id}">Editar</button><button class="btn" data-del="${l.id}">Borrar</button></div>`;
+}
+function vForm(){
+ const b=S.borrador;
+ return `<button class="back" data-back style="margin-top:4px">‹ Cancelar</button><h2 style="margin-top:12px">${lugares.some(x=>x.id===b.id)?'Editar lugar':'Nuevo lugar'}</h2>
+ <form id="fl"><label for="fn">Nombre</label><input id="fn" required value="${esc(b.n)}">
+ <label for="ft">Tipo</label><select id="ft">${Object.entries(LUG_TIPO).map(([k,v])=>`<option value="${k}"${b.tipo===k?' selected':''}>${v[0]}</option>`).join('')}</select>
+ <label for="fo">Nota</label><textarea id="fo" rows="3">${esc(b.nota)}</textarea>
+ <label for="fi">Instagram (opcional)</label><input id="fi" value="${esc(b.ig)}" placeholder="@usuario">
+ <button class="btn p w" style="width:100%;margin-top:14px">${b.lat?'Guardar':'Siguiente: tocar el mapa'}</button>
+ ${b.lat?'<button type="button" class="btn w" style="width:100%;margin-top:8px" data-move>Mover en el mapa</button>':''}</form>`;
+}
+function vRuta(){
+ const n=Math.min(S.dias,FC[0].daily.time.length);const usadas=new Set();let zPrev='';const out=[];
+ for(let k=0;k<n;k++){
+  const d=FC[PLAYAS.length].daily,ds=d.time[k],lluv=d.precipitation_sum[k]>=4||d.precipitation_probability_max[k]>=70;
+  const sun=d.sunset[k].slice(11,16),tmax=Math.round(d.temperature_2m_max[k]);
+  const sc=calc(k);const cerca=(la,lo,tipo)=>lugares.filter(l=>l.tipo===tipo).map(l=>({l,k:km(la,lo,l.lat,l.lon)})).sort((a,b)=>a.k-b.k)[0];
+  let ttl,slots=[];
+  if(lluv){ttl='Día de lluvia: centro y pueblos';
+   const c=cerca(CENTRO[0],CENTRO[1],'comer');
+   slots=[['Mañana','Mercado Público y centro histórico','Plan bajo techo para el día de lluvia.','#d98a12','🛒'],
+    ['Almuerzo',c&&c.k<6?c.l.n:'Algún lugar del centro',c&&c.k<6?'De tus lugares, cerca del centro.':'Agrega tus lugares para que aparezcan acá.','#e2553b','🍽'],
+    ['Tarde','Santo Antônio de Lisboa o Ribeirão da Ilha','Pueblos açorianos a orillas de la bahía.','#c7782a','★']];
+  }else{
+   let a=sc.find(x=>!usadas.has(x.p.id)&&x.p.z!==zPrev&&x.p.t!=='lagoa')||sc.find(x=>!usadas.has(x.p.id));usadas.add(a.p.id);zPrev=a.p.z;
+   const b=sc.find(x=>!usadas.has(x.p.id)&&x.p.t!=='lagoa'&&km(a.p.lat,a.p.lon,x.p.lat,x.p.lon)<9)||sc.find(x=>!usadas.has(x.p.id));usadas.add(b.p.id);
+   const c=cerca(a.p.lat,a.p.lon,'comer'),m=cerca(b.p.lat,b.p.lon,'mirador');
+   const oeste=PLAYAS.filter(p=>p.f>=240&&p.f<=330).map(p=>({p,k:km(b.p.lat,b.p.lon,p.lat,p.lon)})).sort((x,y)=>x.k-y.k)[0];
+   ttl=`${a.p.z}: ${a.p.n.replace(/^Praia (da|do|dos|das|de) /,'')}`;
+   slots=[['Mañana',a.p.n,`Nota ${a.r.s} · ${a.r.why}`,ZONAS[a.p.z],'≈',a.p.id],
+    ['Almuerzo',c&&c.k<8?c.l.n:'Algún lugar cerca',c&&c.k<8?`De tus lugares, a ${c.k.toFixed(1).replace('.',',')} km.`:'Agrega tus lugares para comer y aparecen acá.','#e2553b','🍽',c&&c.k<8?'L:'+c.l.id:''],
+    ['Tarde',b.p.n,`Nota ${b.r.s} · ${b.r.why}`,ZONAS[b.p.z],'≈',b.p.id],
+    ['Atardecer',m&&m.k<12?m.l.n:oeste.p.n,`El sol se pone a las ${sun}.`,'#8a4fd1','☀',m&&m.k<12?'L:'+m.l.id:oeste.p.id]];
+  }
+  out.push(`<div class="day"><div class="hd">${k===0?'Hoy':k===1?'Mañana':fdia(ds)} · ${tmax}°C · lluvia ${d.precipitation_probability_max[k]}%</div><div class="ttl">${esc(ttl)}</div>
+  ${slots.map(s=>`<div class="slot"${s[5]?` data-go="${s[5]}" style="cursor:pointer"`:''}><span class="ic" style="background:${s[3]}">${s[4]}</span><span><b>${s[0]}: ${esc(s[1])}</b><small>${esc(s[2])}</small></span></div>`).join('')}</div>`);
+ }
+ return `<h2 style="margin-top:6px">Itinerario</h2><p class="mut sm">Elige cuántos días. En los días de lluvia propone el centro; en los de sol, las playas con mejor nota sin repetir.</p>
+ <div class="seg" id="ndias">${[1,2,3,4,5,6,7].map(x=>`<button data-n="${x}" aria-pressed="${S.dias===x}">${x}</button>`).join('')}</div>${out.join('')}`;
+}
+function vAgua(){
+ const g={};PLAYAS.forEach(p=>{const a=agua(p);if(a)g[p.id]={p,a}});
+ const bajado=window.AGUA?new Date(window.AGUA.bajado).toLocaleDateString('es-AR'):'nunca';
+ return `<h2 style="margin-top:6px">Agua para bañarse</h2><p class="mut sm">Informe del IMA, último cambio guardado el ${bajado}. En internet se revisa solo todos los días; en tu PC, con doble clic en «Actualizar agua (IMA).bat».</p>
+ <div class="list">${Object.values(g).sort((x,y)=>x.a.imp/x.a.ps.length-y.a.imp/y.a.ps.length).map(({p,a})=>`<button class="it" data-p="${p.id}"><span class="ic" style="background:${a.mala?'var(--ru)':a.imp?'var(--re)':'var(--ot)'}">${a.mala?'✕':a.imp?'!':'✓'}</span><span class="tx"><b>${esc(p.n)}</b><small>${a.ps.length-a.imp} de ${a.ps.length} puntos aptos · muestra del ${a.fecha.split('-').reverse().slice(0,2).join('/')}</small></span></button>`).join('')}</div>
+ <p class="note">Después de lluvia fuerte, evita bañarte cerca de ríos y desagües por 24 a 48 horas.</p>`;
+}
+function vCasa(){
+ return `<h2 style="margin-top:6px">Mi casa</h2><p class="mut sm">Desde acá se calculan los tiempos en auto. Ahora: <b>${esc(home.n)}</b>.</p>
+ <div class="btns"><button class="btn p" data-gps>Usar mi ubicación</button><button class="btn" data-pick>Marcar en el mapa</button></div>
+ <div class="list">${BARRIOS.map(b=>`<button class="it" data-b="${esc(b[0])}"><span class="ic" style="background:#2f6fed">⌂</span><span class="tx"><b>${esc(b[0])}</b><small>Usar este barrio</small></span></button>`).join('')}</div>`;
+}
+function render(){
+ if(!FC)return;let h=encabezado();const v=S.vista;
+ if(S.modo==='form')h+=vForm();
+ else if(v&&v.k==='p')h+=vPlaya(v.id);else if(v&&v.k==='l')h+=vLugar(v.id);
+ else h+={playas:vPlayas,ruta:vRuta,lugares:vLugares,agua:vAgua,casa:vCasa}[S.tab]();
+ h+=`<p class="note">Pronóstico: Open-Meteo (actualizado ${new Date(st.get('fm_fc',{t:Date.now()}).t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}). Agua: IMA-SC. Mapa: Esri.</p>`;
+ $('sheet').innerHTML=h;
+}
+
+/* ===== clics del panel ===== */
+$('sheet').addEventListener('click',e=>{
+ const t=e.target.closest('button,[data-go]');if(!t)return;const d=t.dataset;
+ if(d.t){S.tab=d.t;S.vista=null;S.modo=null;render();return}
+ if(d.d){S.dia=+d.d;SC=calc(S.dia);dibujar();render();return}
+ if(d.p){abrir('p',d.p);return}
+ if(d.l){abrir('l',d.l);return}
+ if(d.go){d.go.startsWith('L:')?abrir('l',d.go.slice(2)):abrir('p',d.go);return}
+ if('back' in d){S.vista=null;S.modo=null;S.borrador=null;banner('');render();return}
+ if(d.fav){favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);st.set('fm_favs',[...favs]);render();return}
+ if(d.n){S.dias=+d.n;st.set('fm_dias',S.dias);render();return}
+ if('new' in d){S.borrador={id:'l'+Date.now(),n:'',tipo:'comer',nota:'',ig:''};S.modo='form';render();return}
+ if(d.edit){S.borrador={...lugares.find(x=>x.id===d.edit)};S.modo='form';render();return}
+ if(d.del){if(confirm('¿Borrar este lugar?')){lugares=lugares.filter(x=>x.id!==d.del);st.set('fm_lugares',lugares);S.vista=null;dibujar();render()}return}
+ if('move' in d){S.modo='lugar';banner('Toca el mapa donde está el lugar');return}
+ if('pick' in d){S.modo='casa';banner('Toca el mapa donde está tu casa');return}
+ if('gps' in d){if(!navigator.geolocation){banner('Este navegador no da la ubicación');setTimeout(()=>banner(''),3000);return}
+  banner('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(p=>{home={n:'Mi ubicación',lat:p.coords.latitude,lon:p.coords.longitude};st.set('fm_casa',home);banner('');dibujar();render();map.setView([home.lat,home.lon],13)},
+  ()=>{banner('No pude obtener la ubicación');setTimeout(()=>banner(''),3000)},{enableHighAccuracy:true,timeout:15000});return}
+ if(d.b){const b=BARRIOS.find(x=>x[0]===d.b);home={n:b[0],lat:b[1],lon:b[2]};st.set('fm_casa',home);dibujar();render();return}
+});
+$('sheet').addEventListener('submit',e=>{
+ if(e.target.id!=='fl')return;e.preventDefault();const b=S.borrador;
+ b.n=$('fn').value.trim();b.tipo=$('ft').value;b.nota=$('fo').value.trim();b.ig=$('fi').value.trim();if(!b.n)return;
+ if(b.lat){const k=lugares.findIndex(x=>x.id===b.id);if(k>=0)lugares[k]=b;else lugares.push(b);st.set('fm_lugares',lugares);S.modo=null;S.borrador=null;S.vista={k:'l',id:b.id};dibujar();render()}
+ else{S.modo='lugar';banner('Toca el mapa donde está el lugar')}
+});
+
+/* ===== arranque ===== */
+chips();
+cargar().then(m=>{SC=calc(0);viento();dibujar();render();
+ if(m==='viejo')$('sheet').insertAdjacentHTML('afterbegin','<div class="box sm">Sin conexión: muestro el último pronóstico guardado.</div>')})
+.catch(e=>{$('status').textContent='No pude traer el pronóstico ('+e.message+'). Revisa la conexión y recarga.';});
+}
+</script>
+</body>
+</html>
