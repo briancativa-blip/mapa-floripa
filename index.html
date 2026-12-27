@@ -356,7 +356,7 @@ function vRuta(){
 function vAgua(){
  const g={};PLAYAS.forEach(p=>{const a=agua(p);if(a)g[p.id]={p,a}});
  const bajado=window.AGUA?new Date(window.AGUA.bajado).toLocaleDateString('es-AR'):'nunca';
- return `<h2 style="margin-top:6px">Agua para bañarse</h2><p class="mut sm">Informe del IMA, último cambio guardado el ${bajado}. En internet se revisa solo todos los días; en tu PC, con doble clic en «Actualizar agua (IMA).bat».</p>
+ return `<h2 style="margin-top:6px">Agua para bañarse</h2><p class="mut sm">Informe del IMA, último cambio guardado el ${bajado}. Para actualizarlo, doble clic en «Actualizar agua (IMA).bat» en tu PC: también lo sube a la versión del celular.</p>
  <div class="list">${Object.values(g).sort((x,y)=>x.a.imp/x.a.ps.length-y.a.imp/y.a.ps.length).map(({p,a})=>`<button class="it" data-p="${p.id}"><span class="ic" style="background:${a.mala?'var(--ru)':a.imp?'var(--re)':'var(--ot)'}">${a.mala?'✕':a.imp?'!':'✓'}</span><span class="tx"><b>${esc(p.n)}</b><small>${a.ps.length-a.imp} de ${a.ps.length} puntos aptos · muestra del ${a.fecha.split('-').reverse().slice(0,2).join('/')}</small></span></button>`).join('')}</div>
  <p class="note">Después de lluvia fuerte, evita bañarte cerca de ríos y desagües por 24 a 48 horas.</p>`;
 }
