@@ -147,7 +147,7 @@ const PLAYAS=[
 const ZONAS={Norte:'#1a8aa0',Este:'#0d5c63',Sur:'#6a5acd',Bahía:'#c7782a',Lagunas:'#2f9e8f'};
 const TIPO={baia:'Playa de bahía, protegida del mar abierto',semi:'Medio protegida del mar abierto',aberta:'Mar abierto',lagoa:'Laguna, sin olas'};
 const LUG_TIPO={comer:['Comer','#e2553b','🍽'],mercado:['Mercado','#d98a12','🛒'],mirador:['Mirador / atardecer','#8a4fd1','☀'],otro:['Otro','#4b6470','★']};
-const BARRIOS=[['Centro',-27.5969,-48.5495],['Trindade',-27.5880,-48.5220],['Lagoa da Conceição',-27.6030,-48.4680],['Rio Tavares',-27.6440,-48.4850],['Campeche',-27.6780,-48.4900],['Armação',-27.7480,-48.5060],['Santo Antônio de Lisboa',-27.5070,-48.5180],['Jurerê',-27.4400,-48.4950],['Canasvieiras',-27.4320,-48.4610],['Ingleses',-27.4370,-48.3990]];
+const BARRIOS=[['Barra da Lagoa',-27.5745,-48.4290],['Centro',-27.5969,-48.5495],['Trindade',-27.5880,-48.5220],['Lagoa da Conceição',-27.6030,-48.4680],['Rio Tavares',-27.6440,-48.4850],['Campeche',-27.6780,-48.4900],['Armação',-27.7480,-48.5060],['Santo Antônio de Lisboa',-27.5070,-48.5180],['Jurerê',-27.4400,-48.4950],['Canasvieiras',-27.4320,-48.4610],['Ingleses',-27.4370,-48.3990]];
 const MARPTS=[[-27.36,-48.43],[-27.52,-48.36],[-27.70,-48.44],[-27.86,-48.53]]; // puntos de olas mar adentro
 const CENTRO=[-27.5969,-48.5495];
 const SEED=[
@@ -167,10 +167,28 @@ const km=(a,b,c,d)=>{const R=6371,x=rad(c-a),y=rad(d-b),h=Math.sin(x/2)**2+Math.
 const card=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(((d%360)+360)%360/45)%8];
 const lbl=s=>s>=85?['Óptima','var(--ot)']:s>=70?['Buena','var(--bo)']:s>=50?['Regular','var(--re)']:['Mala','var(--ru)'];
 const fdia=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'numeric'})};
-const viaje=(la,lo)=>{const k=km(home.lat,home.lon,la,lo)*1.35;return {k:k.toFixed(1).replace('.',','),m:Math.round(k/30*60+4)}};
+// Ruta real por calle (OSRM, sin tránsito). Mientras carga o si falla, estimación en línea recta.
+let RUT={};
+const viaje=(la,lo,id)=>{const r=RUT[id];if(r)return {k:r.k.toFixed(1).replace('.',','),m:Math.round(r.m),real:true};
+ const k=km(home.lat,home.lon,la,lo)*1.35;return {k:k.toFixed(1).replace('.',','),m:Math.round(k/30*60+4),real:false}};
+const txtViaje=v=>`<div class="box"><b style="font-size:22px;color:var(--sea)">${v.real?'':'≈ '}${v.m} min</b> en auto · ${v.k} km<br><span class="mut sm">Desde ${esc(home.n)}. ${v.real?'Ruta real por calle, sin tránsito.':'Estimado en línea recta (no pude calcular la ruta).'} Para el tránsito de ahora, toca «Ir con Google Maps».</span></div>`;
+async function rutas(){
+ const ds=[...PLAYAS.map(p=>({id:p.id,lat:p.lat,lon:p.lon})),...lugares.map(l=>({id:l.id,lat:l.lat,lon:l.lon}))];
+ const clave=`${home.lat.toFixed(4)},${home.lon.toFixed(4)}|`+ds.map(d=>d.id+':'+d.lat.toFixed(4)+','+d.lon.toFixed(4)).join(';');
+ const c=st.get('fm_rutas',null);if(c&&c.clave===clave){RUT=c.r;return}
+ RUT={};
+ try{
+  const pts=[[home.lon,home.lat],...ds.map(d=>[d.lon,d.lat])].map(x=>x[0].toFixed(5)+','+x[1].toFixed(5)).join(';');
+  const j=await fetch(`https://router.project-osrm.org/table/v1/driving/${pts}?sources=0&annotations=duration,distance`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  if(j.code!=='Ok')throw new Error(j.code);
+  const r={};ds.forEach((d,i)=>{const s=j.durations[0][i+1],m=j.distances[0][i+1];if(s!=null&&m!=null)r[d.id]={m:s/60,k:m/1000}});
+  RUT=r;st.set('fm_rutas',{clave,r});
+ }catch(e){RUT={}}
+}
+const recalcular=()=>rutas().then(render);
 
 /* ===== estado ===== */
-let home=st.get('fm_casa',{n:'Centro',lat:CENTRO[0],lon:CENTRO[1]});
+let home=st.get('fm_casa',{n:'Barra da Lagoa',lat:-27.5745,lon:-48.4290});
 let lugares=st.get('fm_lugares',null)||SEED.slice();
 let favs=new Set(st.get('fm_favs',[]));
 let S={dia:0,tab:'playas',filtro:'Todo',vista:null,dias:st.get('fm_dias',3),q:'',modo:null,borrador:null};
@@ -239,9 +257,9 @@ function dibujar(){
  if(homeMk)homeMk.remove();homeMk=L.marker([home.lat,home.lon],{icon:L.divIcon({className:'',html:'<div class="home"></div>',iconSize:[18,18],iconAnchor:[9,9]}),title:'Mi casa'}).addTo(map);
 }
 map.on('click',e=>{
- if(S.modo==='casa'){home={n:'Mi casa',lat:e.latlng.lat,lon:e.latlng.lng};st.set('fm_casa',home);S.modo=null;banner('');render();dibujar();}
+ if(S.modo==='casa'){home={n:'Mi casa',lat:e.latlng.lat,lon:e.latlng.lng};st.set('fm_casa',home);recalcular();S.modo=null;banner('');render();dibujar();}
  else if(S.modo==='lugar'){const b=S.borrador;b.lat=e.latlng.lat;b.lon=e.latlng.lng;
-  const k=lugares.findIndex(x=>x.id===b.id);if(k>=0)lugares[k]=b;else lugares.push(b);st.set('fm_lugares',lugares);S.modo=null;S.borrador=null;banner('');S.vista={k:'l',id:b.id};render();dibujar();}
+  const k=lugares.findIndex(x=>x.id===b.id);if(k>=0)lugares[k]=b;else lugares.push(b);st.set('fm_lugares',lugares);recalcular();S.modo=null;S.borrador=null;banner('');S.vista={k:'l',id:b.id};render();dibujar();}
 });
 function banner(t){const b=$('banner');b.textContent=t;b.style.display=t?'block':'none'}
 
@@ -285,7 +303,7 @@ function vPlayas(){
  <p class="note">La nota junta viento, olas y lluvia entre las 9 y las 17 h, según hacia dónde mira cada playa y cuánto la protege la costa. Si el IMA marca la mayoría de su agua como impropia, baja 12 puntos. Es una estimación: compárala con lo que ves en la playa y ajusto la fórmula.</p>`;
 }
 function vPlaya(id){
- const i=PLAYAS.findIndex(x=>x.id===id),p=PLAYAS[i],r=nota(i,S.dia),[t,col]=lbl(r.s),v=viaje(p.lat,p.lon);
+ const i=PLAYAS.findIndex(x=>x.id===id),p=PLAYAS[i],r=nota(i,S.dia),[t,col]=lbl(r.s),v=viaje(p.lat,p.lon,p.id);
  const dias=FC[i].daily.time.slice(0,7).map((d,k)=>({d,r:nota(i,k)}));
  const ag=r.ag;
  return `<div class="row" style="justify-content:space-between;margin-top:4px"><button class="back" data-back>‹ Volver</button>
@@ -296,7 +314,7 @@ function vPlaya(id){
  ${ag?`<div class="box"><b><span class="dot" style="background:${ag.mala?'var(--ru)':ag.imp?'var(--re)':'var(--ot)'}"></span>${ag.mala?'Agua impropia':ag.imp?'Parte del agua impropia':'Agua apta para bañarse'}</b> <span class="mut sm">· IMA ${ag.fecha.split('-').reverse().slice(0,2).join('/')}</span>
  ${ag.ps.map(x=>`<div class="sm" style="margin-top:6px"><span class="dot" style="background:${x.c==='PRÓPRIO'?'var(--ot)':'var(--ru)'}"></span>${esc(x.l)}: <b>${x.c==='PRÓPRIO'?'apta':x.c==='SUSPENSO'?'sin dato (suspendido)':'impropia'}</b></div>`).join('')}
  <p class="note" style="margin-top:8px">Informe semanal del Instituto do Meio Ambiente de SC. Después de lluvia fuerte, evita bañarte cerca de ríos y desagües por 24 a 48 horas.</p></div>`:`<div class="box sm mut">El IMA no mide el agua en esta playa.</div>`}
- <div class="box"><b style="font-size:22px;color:var(--sea)">≈ ${v.m} min</b> en auto · ${v.k} km<br><span class="mut sm">Desde ${esc(home.n)}. Estimado en línea recta; en verano suma tránsito.</span></div>
+ ${txtViaje(v)}
  <div class="btns"><a class="btn p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${home.lat},${home.lon}&destination=${p.lat},${p.lon}">Ir con Google Maps</a>
  <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes">Ir con Waze</a></div>
  <h3>Los próximos días</h3><div class="bars">${dias.map(x=>x.r?`<div class="bar"><b>${fdia(x.d).split(',')[0]}</b><span><i style="width:${x.r.s}%;background:${lbl(x.r.s)[1]}"></i></span><b>${x.r.s}</b></div>`:'').join('')}</div>`;
@@ -305,13 +323,13 @@ function vLugares(){
  const q=S.q.toLowerCase(),ls=lugares.filter(l=>!q||l.n.toLowerCase().includes(q));
  return `<h2 style="margin-top:6px">Mis lugares</h2><p class="mut sm">Tus restaurantes, mercados y miradores. Se guardan en este navegador.</p>
  <button class="btn p w" data-new style="width:100%;margin:8px 0">+ Agregar lugar</button>
- <div class="list">${ls.map(l=>{const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro,v=viaje(l.lat,l.lon);return `<button class="it" data-l="${l.id}"><span class="ic" style="background:${t[1]}">${t[2]}</span><span class="tx"><b>${esc(l.n)}</b><small>${t[0]} · ≈ ${v.m} min</small></span></button>`}).join('')||'<p class="empty">Todavía no hay lugares. Agrega el primero.</p>'}</div>`;
+ <div class="list">${ls.map(l=>{const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro,v=viaje(l.lat,l.lon,l.id);return `<button class="it" data-l="${l.id}"><span class="ic" style="background:${t[1]}">${t[2]}</span><span class="tx"><b>${esc(l.n)}</b><small>${t[0]} · ${v.real?"":"≈ "}${v.m} min</small></span></button>`}).join('')||'<p class="empty">Todavía no hay lugares. Agrega el primero.</p>'}</div>`;
 }
 function vLugar(id){
- const l=lugares.find(x=>x.id===id);if(!l)return vLugares();const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro,v=viaje(l.lat,l.lon);
+ const l=lugares.find(x=>x.id===id);if(!l)return vLugares();const t=LUG_TIPO[l.tipo]||LUG_TIPO.otro,v=viaje(l.lat,l.lon,l.id);
  return `<button class="back" data-back style="margin-top:4px">‹ Volver</button>
  <p class="mut sm" style="margin:12px 0 0">${t[0]}</p><h2>${esc(l.n)}</h2>
- <div class="box"><b style="font-size:22px;color:var(--sea)">≈ ${v.m} min</b> en auto · ${v.k} km<br><span class="mut sm">Desde ${esc(home.n)}. Estimado en línea recta; en verano suma tránsito.</span></div>
+ ${txtViaje(v)}
  <div class="btns"><a class="btn p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${home.lat},${home.lon}&destination=${l.lat},${l.lon}">Ir con Google Maps</a>
  <a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${l.lat},${l.lon}&navigate=yes">Ir con Waze</a>
  <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.n+' Florianópolis')}">Reseñas en Google</a>
@@ -392,24 +410,24 @@ $('sheet').addEventListener('click',e=>{
  if(d.n){S.dias=+d.n;st.set('fm_dias',S.dias);render();return}
  if('new' in d){S.borrador={id:'l'+Date.now(),n:'',tipo:'comer',nota:'',ig:''};S.modo='form';render();return}
  if(d.edit){S.borrador={...lugares.find(x=>x.id===d.edit)};S.modo='form';render();return}
- if(d.del){if(confirm('¿Borrar este lugar?')){lugares=lugares.filter(x=>x.id!==d.del);st.set('fm_lugares',lugares);S.vista=null;dibujar();render()}return}
+ if(d.del){if(confirm('¿Borrar este lugar?')){lugares=lugares.filter(x=>x.id!==d.del);st.set('fm_lugares',lugares);recalcular();S.vista=null;dibujar();render()}return}
  if('move' in d){S.modo='lugar';banner('Toca el mapa donde está el lugar');return}
  if('pick' in d){S.modo='casa';banner('Toca el mapa donde está tu casa');return}
  if('gps' in d){if(!navigator.geolocation){banner('Este navegador no da la ubicación');setTimeout(()=>banner(''),3000);return}
-  banner('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(p=>{home={n:'Mi ubicación',lat:p.coords.latitude,lon:p.coords.longitude};st.set('fm_casa',home);banner('');dibujar();render();map.setView([home.lat,home.lon],13)},
+  banner('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(p=>{home={n:'Mi ubicación',lat:p.coords.latitude,lon:p.coords.longitude};st.set('fm_casa',home);recalcular();banner('');dibujar();render();map.setView([home.lat,home.lon],13)},
   ()=>{banner('No pude obtener la ubicación');setTimeout(()=>banner(''),3000)},{enableHighAccuracy:true,timeout:15000});return}
- if(d.b){const b=BARRIOS.find(x=>x[0]===d.b);home={n:b[0],lat:b[1],lon:b[2]};st.set('fm_casa',home);dibujar();render();return}
+ if(d.b){const b=BARRIOS.find(x=>x[0]===d.b);home={n:b[0],lat:b[1],lon:b[2]};st.set('fm_casa',home);recalcular();dibujar();render();return}
 });
 $('sheet').addEventListener('submit',e=>{
  if(e.target.id!=='fl')return;e.preventDefault();const b=S.borrador;
  b.n=$('fn').value.trim();b.tipo=$('ft').value;b.nota=$('fo').value.trim();b.ig=$('fi').value.trim();if(!b.n)return;
- if(b.lat){const k=lugares.findIndex(x=>x.id===b.id);if(k>=0)lugares[k]=b;else lugares.push(b);st.set('fm_lugares',lugares);S.modo=null;S.borrador=null;S.vista={k:'l',id:b.id};dibujar();render()}
+ if(b.lat){const k=lugares.findIndex(x=>x.id===b.id);if(k>=0)lugares[k]=b;else lugares.push(b);st.set('fm_lugares',lugares);recalcular();S.modo=null;S.borrador=null;S.vista={k:'l',id:b.id};dibujar();render()}
  else{S.modo='lugar';banner('Toca el mapa donde está el lugar')}
 });
 
 /* ===== arranque ===== */
 chips();
-cargar().then(m=>{SC=calc(0);dibujar();render();
+cargar().then(m=>{SC=calc(0);dibujar();render();recalcular();
  if(m==='viejo')$('sheet').insertAdjacentHTML('afterbegin','<div class="box sm">Sin conexión: muestro el último pronóstico guardado.</div>')})
 .catch(e=>{$('status').textContent='No pude traer el pronóstico ('+e.message+'). Revisa la conexión y recarga.';});
 }
