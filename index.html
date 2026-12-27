@@ -255,10 +255,15 @@ $('q').addEventListener('input',e=>{S.q=e.target.value;dibujar();S.vista=null;re
 
 /* ===== viento arriba del mapa ===== */
 function viento(){
- const h=FC[PLAYAS.length].hourly,now=new Date(),key=`${FC[PLAYAS.length].daily.time[0]}T${String(now.getHours()).padStart(2,'0')}:00`;
- let k=h.time.indexOf(key);if(k<0)k=12;
- const d=h.wind_direction_10m[k],best=calc(0)[0];
- $('wind').innerHTML=`<div class="arrow" style="transform:rotate(${d+180}deg)">↑</div><div><b>Viento ${card(d)} · ${Math.round(h.wind_speed_10m[k])} km/h</b><small>Playa del día: ${esc(best.p.n)} (${lbl(best.r.s)[0].toLowerCase()})</small></div>`;
+ // Con una playa abierta muestra su viento; si no, el del centro y la playa del día.
+ const v=S.vista,pi=v&&v.k==='p'?PLAYAS.findIndex(x=>x.id===v.id):-1,i=pi>=0?pi:PLAYAS.length;
+ const h=FC[i].hourly,hora=S.dia===0?String(new Date().getHours()).padStart(2,'0'):'12';
+ let k=h.time.indexOf(`${FC[i].daily.time[S.dia]}T${hora}:00`);if(k<0)k=12;
+ const d=h.wind_direction_10m[k],cuando=S.dia===0?'':' · mañana 12 h';
+ let sub;
+ if(pi>=0){const r=nota(pi,S.dia);sub=`${esc(PLAYAS[pi].n)}: ${r.s} (${lbl(r.s)[0].toLowerCase()})`}
+ else{const best=SC[0];sub=`Playa del día: ${esc(best.p.n)} (${lbl(best.r.s)[0].toLowerCase()})`}
+ $('wind').innerHTML=`<div class="arrow" style="transform:rotate(${d+180}deg)">↑</div><div><b>Viento ${card(d)} · ${Math.round(h.wind_speed_10m[k])} km/h${cuando}</b><small>${sub}</small></div>`;
 }
 
 /* ===== vistas del panel ===== */
@@ -371,7 +376,7 @@ function render(){
  else if(v&&v.k==='p')h+=vPlaya(v.id);else if(v&&v.k==='l')h+=vLugar(v.id);
  else h+={playas:vPlayas,ruta:vRuta,lugares:vLugares,agua:vAgua,casa:vCasa}[S.tab]();
  h+=`<p class="note">Pronóstico: Open-Meteo (actualizado ${new Date(st.get('fm_fc',{t:Date.now()}).t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}). Agua: IMA-SC. Mapa: Esri.</p>`;
- $('sheet').innerHTML=h;
+ $('sheet').innerHTML=h;viento();
 }
 
 /* ===== clics del panel ===== */
@@ -404,7 +409,7 @@ $('sheet').addEventListener('submit',e=>{
 
 /* ===== arranque ===== */
 chips();
-cargar().then(m=>{SC=calc(0);viento();dibujar();render();
+cargar().then(m=>{SC=calc(0);dibujar();render();
  if(m==='viejo')$('sheet').insertAdjacentHTML('afterbegin','<div class="box sm">Sin conexión: muestro el último pronóstico guardado.</div>')})
 .catch(e=>{$('status').textContent='No pude traer el pronóstico ('+e.message+'). Revisa la conexión y recarga.';});
 }
